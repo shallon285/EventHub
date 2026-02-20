@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings | EventHub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="assets/js/db.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        if (!auth.requireLogin()) { } // handles redirect
+    </script>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo"><span class="logo-icon">🎫</span> EventHub</a>
+            <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+            <ul class="nav-links" id="navLinks"></ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="dashboard-header">
+                <h1>My Bookings</h1>
+                <p>Manage your upcoming events and view past history.</p>
+            </div>
+
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-icon">🎟️</div>
+                    <div class="stat-info">
+                        <h3>Total Bookings</h3>
+                        <p id="totalBookings">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-info">
+                        <h3>Total Spent</h3>
+                        <p id="totalSpent">$0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ref #</th>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Tickets</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingsTableBody">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <div class="empty-icon">📭</div>
+                    <h3>No bookings yet</h3>
+                    <p>Browse events and book your first ticket!</p>
+                    <a href="index.html" class="btn btn-primary mt-2">Browse Events</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-bottom">
+            <p>&copy; 2026 EventHub. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bookings = db.getUserBookings(auth.user.id);
+            const tbody = document.getElementById('bookingsTableBody');
+            const empty = document.getElementById('emptyState');
+
+            // Update Stats
+            document.getElementById('totalBookings').textContent = bookings.length;
+            const spent = bookings.reduce((sum, b) => sum + b.total_price, 0);
+            document.getElementById('totalSpent').textContent = '$' + spent.toFixed(2);
+
+            if (bookings.length === 0) {
+                document.querySelector('.data-table').style.display = 'none';
+                empty.style.display = 'block';
+            } else {
+                bookings.forEach(b => {
+                    const date = new Date(b.event_date);
+                    const row = `
+                        <tr>
+                            <td><span class="badge badge-secondary">${b.booking_ref}</span></td>
+                            <td><strong>${b.event_title}</strong><br><small>${b.location}</small></td>
+                            <td>${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                            <td>${b.num_tickets}</td>
+                            <td>$${b.total_price.toFixed(2)}</td>
+                            <td><span class="status-badge ${b.status}">${b.status.toUpperCase()}</span></td>
+                            <td>
+                                <a href="booking-confirmation.html?ref=${b.booking_ref}" class="btn btn-outline btn-sm">View</a>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

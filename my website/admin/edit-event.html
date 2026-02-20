@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Event | EventHub Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <script src="../assets/js/db.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>if (!auth.requireAdmin()) { }</script>
+</head>
+
+<body>
+    <nav class="navbar admin-nav">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo"><span class="logo-icon">👑</span> Admin</a>
+            <ul class="nav-links">
+                <li><a href="index.html">Back to Dashboard</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="main-content">
+        <div class="container">
+            <div class="auth-card" style="max-width: 800px;">
+                <h1>Edit Event</h1>
+                <form id="editEventForm">
+                    <input type="hidden" id="eventId">
+                    <div class="form-group">
+                        <label>Event Title</label>
+                        <input type="text" id="title" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="description" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col">
+                            <div class="form-group">
+                                <label>Date & Time</label>
+                                <input type="datetime-local" id="event_date" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-group">
+                                <label>Location</label>
+                                <input type="text" id="location" class="form-control" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col">
+                            <div class="form-group">
+                                <label>Price ($)</label>
+                                <input type="number" id="price" class="form-control" min="0" step="0.01" required>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-group">
+                                <label>Total Seats</label>
+                                <input type="number" id="total_seats" class="form-control" min="1" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Event</button>
+                    <button type="button" class="btn btn-outline"
+                        onclick="window.location.href='index.html'">Cancel</button>
+                </form>
+            </div>
+        </div>
+    </main>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            const event = db.getEventById(id);
+
+            if (!event) {
+                alert('Event not found');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('eventId').value = event.id;
+            document.getElementById('title').value = event.title;
+            document.getElementById('description').value = event.description;
+            document.getElementById('event_date').value = event.event_date.slice(0, 16); // format for datetime-local
+            document.getElementById('location').value = event.location;
+            document.getElementById('price').value = event.price;
+            document.getElementById('total_seats').value = event.total_seats;
+        });
+
+        document.getElementById('editEventForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('eventId').value;
+            const eventData = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                event_date: document.getElementById('event_date').value,
+                location: document.getElementById('location').value,
+                price: parseFloat(document.getElementById('price').value),
+                total_seats: parseInt(document.getElementById('total_seats').value)
+            };
+
+            if (db.updateEvent(id, eventData)) {
+                alert('Event Updated Successfully!');
+                window.location.href = 'index.html';
+            } else {
+                alert('Failed to update event.');
+            }
+        });
+    </script>
+</body>
+
+</html>

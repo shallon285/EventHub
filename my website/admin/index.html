@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | EventHub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Go up one level for assets -->
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <script src="../assets/js/db.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        if (!auth.requireAdmin()) { }
+    </script>
+</head>
+
+<body>
+    <nav class="navbar admin-nav">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo"><span class="logo-icon">👑</span> EventHub Admin</a>
+            <ul class="nav-links">
+                <li><a href="../index.html" target="_blank">View Site</a></li>
+                <li><a href="#" onclick="auth.logout(); return false;">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="dashboard-header">
+                <h1>Admin Dashboard</h1>
+                <div class="header-actions">
+                    <a href="add-event.html" class="btn btn-primary">+ New Event</a>
+                    <a href="bookings.html" class="btn btn-outline">View All Bookings</a>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <h3>Total Events</h3>
+                        <p id="statEvents">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🎟️</div>
+                    <div class="stat-info">
+                        <h3>Total Bookings</h3>
+                        <p id="statBookings">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <h3>Users</h3>
+                        <p id="statUsers">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💵</div>
+                    <div class="stat-info">
+                        <h3>Revenue</h3>
+                        <p id="statRevenue">$0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Events Management -->
+            <section class="admin-section">
+                <h2 class="section-title">Manage Events</h2>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Date</th>
+                                <th>Price</th>
+                                <th>Sold / Total</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="eventsTableBody">
+                            <!-- JS Populates -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-bottom">
+            <p>&copy; 2026 EventHub Admin.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const stats = db.getStats();
+            document.getElementById('statEvents').textContent = stats.events;
+            document.getElementById('statBookings').textContent = stats.bookings;
+            document.getElementById('statUsers').textContent = stats.users;
+            document.getElementById('statRevenue').textContent = '$' + stats.revenue.toFixed(2);
+
+            const events = db.getEvents();
+            const tbody = document.getElementById('eventsTableBody');
+
+            events.forEach(e => {
+                const date = new Date(e.event_date).toLocaleDateString();
+                const booked = e.total_seats - e.available_seats;
+                const percent = Math.round((booked / e.total_seats) * 100);
+
+                const row = `
+                    <tr>
+                        <td><strong>${e.title}</strong></td>
+                        <td>${date}</td>
+                        <td>$${e.price.toFixed(2)}</td>
+                        <td>
+                            <div class="progress-bar-container">
+                                <div class="progress-info">${booked} / ${e.total_seats}</div>
+                                <div class="progress-bar" style="width: ${percent}%"></div>
+                            </div>
+                        </td>
+                        <td class="action-cell">
+                            <a href="edit-event.html?id=${e.id}" class="btn btn-sm btn-outline">Edit</a>
+                            <button onclick="deleteEvent(${e.id})" class="btn btn-sm btn-danger">Delete</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+
+            window.deleteEvent = (id) => {
+                if (confirm('Are you sure? This will delete all bookings for this event.')) {
+                    if (db.deleteEvent(id)) {
+                        location.reload();
+                    }
+                }
+            };
+        });
+    </script>
+</body>
+
+</html>

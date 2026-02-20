@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmed | EventHub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="assets/js/db.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        if (!auth.requireLogin()) { }
+    </script>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo"><span class="logo-icon">🎫</span> EventHub</a>
+            <ul class="nav-links" id="navLinks"></ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="confirmation-card" id="confirmationCard" style="display: none;">
+                <div class="confirmation-icon">✅</div>
+                <h1>Booking Confirmed!</h1>
+                <p>Thank you for your purchase. Your tickets have been reserved.</p>
+
+                <div class="ticket-details">
+                    <div class="ticket-row">
+                        <span>Event</span>
+                        <strong id="eventName">Loading...</strong>
+                    </div>
+                    <div class="ticket-row">
+                        <span>Booking Reference</span>
+                        <strong id="bookingRef" class="highlight">Loading...</strong>
+                    </div>
+                    <div class="ticket-row">
+                        <span>Date & Time</span>
+                        <span id="eventDate">Loading...</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span>Location</span>
+                        <span id="eventLocation">Loading...</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span>Tickets</span>
+                        <span id="numTickets">0</span>
+                    </div>
+                    <div class="ticket-row total">
+                        <span>Total Paid</span>
+                        <strong id="totalPrice">$0.00</strong>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <a href="dashboard.html" class="btn btn-primary">View My Bookings</a>
+                    <a href="index.html" class="btn btn-outline">Browse More Events</a>
+                </div>
+            </div>
+
+            <div id="errorState" class="empty-state" style="display: none;">
+                <div class="empty-icon">❌</div>
+                <h3>Booking Not Found</h3>
+                <p>We couldn't find the booking details.</p>
+                <a href="dashboard.html" class="btn btn-primary">Go to Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const ref = urlParams.get('ref');
+
+            // Find booking in local bookings logic? db.js doesn't expose getBookingByRef directly, let's just scan all.
+            const bookings = db.getAllBookings(); // This returns simplified view, might need raw data
+            // Or better: getUserBookings and find it
+            const userBookings = db.getUserBookings(auth.user.id);
+            const booking = userBookings.find(b => b.booking_ref === ref);
+
+            if (booking) {
+                document.getElementById('eventName').textContent = booking.event_title;
+                document.getElementById('bookingRef').textContent = booking.booking_ref;
+
+                const date = new Date(booking.event_date);
+                document.getElementById('eventDate').textContent = date.toLocaleString();
+                document.getElementById('eventLocation').textContent = booking.location;
+
+                document.getElementById('numTickets').textContent = booking.num_tickets;
+                document.getElementById('totalPrice').textContent = '$' + booking.total_price.toFixed(2);
+
+                document.getElementById('confirmationCard').style.display = 'block';
+            } else {
+                document.getElementById('errorState').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+
+</html>

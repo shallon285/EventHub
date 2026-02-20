@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Bookings | EventHub Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <script src="../assets/js/db.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>if (!auth.requireAdmin()) { }</script>
+</head>
+
+<body>
+    <nav class="navbar admin-nav">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo"><span class="logo-icon">👑</span> Admin</a>
+            <ul class="nav-links">
+                <li><a href="index.html">Back to Dashboard</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="dashboard-header">
+                <h1>All Bookings</h1>
+                <input type="text" id="searchBookings" placeholder="Search by name, email, or ref..."
+                    class="form-control" style="max-width: 300px;">
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>User</th>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Tickets</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingsTableBody">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+                <div id="noResults" class="empty-state" style="display: none;">
+                    <p>No bookings found matching your search.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const allBookings = db.getAllBookings(); // Includes flattened data
+            const tbody = document.getElementById('bookingsTableBody');
+            const searchInput = document.getElementById('searchBookings');
+            const noResults = document.getElementById('noResults');
+
+            function render(bookings) {
+                tbody.innerHTML = '';
+                if (bookings.length === 0) {
+                    document.querySelector('.data-table').style.display = 'none';
+                    noResults.style.display = 'block';
+                } else {
+                    document.querySelector('.data-table').style.display = 'table';
+                    noResults.style.display = 'none';
+
+                    bookings.forEach(b => {
+                        const date = new Date(b.created_at).toLocaleDateString();
+                        const row = `
+                            <tr>
+                                <td><span class="badge badge-secondary">${b.booking_ref}</span></td>
+                                <td>
+                                    <strong>${b.user_name}</strong><br>
+                                    <small>${b.user_email}</small>
+                                </td>
+                                <td>${b.event_title}</td>
+                                <td>${date}</td>
+                                <td>${b.num_tickets}</td>
+                                <td>$${b.total_price.toFixed(2)}</td>
+                                <td><span class="status-badge ${b.status}">${b.status.toUpperCase()}</span></td>
+                            </tr>
+                        `;
+                        tbody.insertAdjacentHTML('beforeend', row);
+                    });
+                }
+            }
+
+            render(allBookings);
+
+            // Search
+            searchInput.addEventListener('keyup', (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = allBookings.filter(b =>
+                    b.booking_ref.toLowerCase().includes(term) ||
+                    b.user_name.toLowerCase().includes(term) ||
+                    b.user_email.toLowerCase().includes(term) ||
+                    b.event_title.toLowerCase().includes(term)
+                );
+                render(filtered);
+            });
+        });
+    </script>
+</body>
+
+</html>
